@@ -1,0 +1,10 @@
+{
+  "ExpandedNodes": [
+    "",
+    "\\EmailWorker",
+    "\\InventoryWorker",
+    "\\OrderApi"
+  ],
+  "SelectedNode": "\\email-worker-deployment.yaml",
+  "PreviewInSolutionExplorer": false
+}

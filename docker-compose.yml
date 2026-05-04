@@ -1,0 +1,57 @@
+name: async-shop-system
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: shop_rabbit
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: rabbitmq-diagnostics -q ping
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: shop_db
+    environment:
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=SecretPassword!
+      - POSTGRES_DB=shopdb
+    volumes:
+      - pg_shop_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d shopdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web-api:
+    build:
+      context: ./OrderApi
+    container_name: shop_api
+    ports:
+      - "8080:8080"
+    environment:
+      - ConnectionStrings__Postgres=Host=postgres;Database=shopdb;Username=admin;Password=SecretPassword!
+      - RabbitMQ__Host=rabbitmq
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  worker-service:
+    build:
+      context: ./EmailWorker
+    container_name: shop_worker
+    environment:
+      - RabbitMQ__Host=rabbitmq
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+volumes:
+  pg_shop_data:
